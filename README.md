@@ -66,7 +66,7 @@ pnpm typecheck
 ## 相关仓库
 
 - [`zmzai-db`](https://github.com/zmzai-cloud/zmzai-db)：User、Session、Account schema 的唯一来源；
-- [`muzhi`](https://github.com/zmzai-cloud/muzhi)：注册和知识产品交付入口；
+- [`muzhi`](https://github.com/Ulanxx/muzhi) 提供课程和会员服务，使用统一账号登录。
 - [`zmzai-cloud`](https://github.com/zmzai-cloud/zmzai-cloud)：产品矩阵主站。
 
 Apache-2.0 · 知末智云

@@ -6,7 +6,7 @@
  * 无中式印章元素——旧的 z·m·z·a·i 逐字母体系与朱文印已随之下线。
  *
  * 第一阶段只改呈现层：品牌名用书写系列，跳转仍指向既有子域；
- * 第二阶段（DNS 配 margin./plate./quill./codex./colophon.）再换 href。
+ * 第二阶段（DNS 配 margin./plate./quill./codex.）再换 href。
  */
 
 export type ProductStatus = "live" | "building" | "planned";
@@ -66,28 +66,12 @@ export const allProducts: ProductLine[] = [
     href: "https://memory.zmzai.cloud",
   },
   {
-    id: "colophon",
-    name: "Colophon",
-    hanzi: "版本记",
-    tagline: "投研竞技场——排行与落款",
-    status: "live",
-    href: "https://arena.zmzai.cloud",
-  },
-  {
     id: "index",
     name: "Index",
     hanzi: "目录",
     tagline: "今日视图与收件箱",
     status: "planned",
     href: "https://workos.zmzai.cloud",
-  },
-  {
-    id: "muzhi",
-    name: "muzhi",
-    hanzi: "牧之",
-    tagline: "署名站——博客与付费知识体系",
-    status: "live",
-    href: "https://muzhi.zmzai.cloud",
   },
 ];
 
