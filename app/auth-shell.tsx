@@ -38,7 +38,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         {/* 家族索引 — 用内容密度代替装饰（BRAND.md §7.12） */}
         <div className="flex flex-col gap-4">
           <span className="h-px w-full bg-dark-line" />
-          <p className="font-mono text-[11px] uppercase leading-6 tracking-[0.14em] text-dark-ink/40">
+          <p className="font-mono text-xs leading-6 tracking-wide text-dark-ink/70">
             {allProducts.map((p) => p.name).join(" · ")}
           </p>
         </div>

@@ -19,8 +19,8 @@ const mono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "auth · zmzai.cloud",
-    template: "%s · zmzai.cloud",
+    default: "ZMZAI · 账号中心",
+    template: "ZMZAI · %s",
   },
   description: "zmzai.cloud 单点登录认证中心——一次登录，全站通用。",
 };
