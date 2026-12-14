@@ -3,9 +3,9 @@ import { z } from "zod";
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_URL: z.string().url().default("http://localhost:3001"),
-  /** 与 muzhi 同 Atlas、同 database，读它的 User/Session 表 */
+  /** 与 Blog 同 Atlas、同 database，读它的 User/Session 表 */
   MONGODB_URI: z.string().min(1),
-  /** 必须与 muzhi 一致——hash session token 用 ${AUTH_SECRET}:${token} */
+  /** 必须与 Blog 一致——hash session token 用 ${AUTH_SECRET}:${token} */
   AUTH_SECRET: z.string().min(32),
   SESSION_COOKIE_NAME: z
     .string()
@@ -17,7 +17,7 @@ const envSchema = z.object({
   /** GitHub OAuth App 凭据（GitHub 登录用） */
   GITHUB_CLIENT_ID: z.string().min(1),
   GITHUB_CLIENT_SECRET: z.string().min(1),
-  /** 注册验证邮件（DirectMail SMTP，与 muzhi 同套配置） */
+  /** 注册验证邮件（DirectMail SMTP，与 Blog 同套配置） */
   EMAIL_PROVIDER: z.enum(["smtp", "console"]).default("console"),
   // 允许 "显示名 <email@example.com>" 格式
   EMAIL_FROM: z

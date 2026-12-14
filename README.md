@@ -15,7 +15,7 @@
 
 ## 当前边界
 
-- 注册入口仍由 Muzhi 承接；
+- 注册入口由 Auth 的 `/register` 提供。
 - 账号禁用、角色和 session schema 以共享数据库模型为准；
 - 这是 ZMZ AI 内部 SSO，不是通用身份平台。
 
@@ -66,7 +66,7 @@ pnpm typecheck
 ## 相关仓库
 
 - [`zmzai-db`](https://github.com/zmzai-cloud/zmzai-db)：User、Session、Account schema 的唯一来源；
-- [`muzhi`](https://github.com/Ulanxx/muzhi) 提供课程和会员服务，使用统一账号登录。
+- [`blog`](https://github.com/Ulanxx/blog) 提供课程和会员服务，使用统一账号登录。
 - [`zmzai-cloud`](https://github.com/zmzai-cloud/zmzai-cloud)：产品矩阵主站。
 
 Apache-2.0 · 知末智云

@@ -1,12 +1,14 @@
 # zmzai cloud 单点登录（SSO）+ 香港迁移 — 技术设计文档
 
+> 本文记录 2026 年 8 月的设计，站名和域名已更新。当前注册由 Auth 提供，Blog 的注册入口跳转到 Auth。部署现状见 README。
+
 > zmzai cloud 产品矩阵的统一认证中心 `auth.zmzai.cloud`，及把各子域应用
 > 迁到香港服务器的方案。状态：设计稿 v1，2026-08-06。
 >
 > 决策记录（用户已确认）：
 > - SSO 机制：**父域 cookie**（`.zmzai.cloud`），不用 JWT redirect
 > - SSO 中心：**新建独立 auth 应用**（本仓 `zmzai-auth`）
-> - 迁移范围：**muzhi + 中转驿 + auth 全迁香港服务器**
+> - 迁移范围：**Blog + 中转驿 + auth 全迁香港服务器**
 
 ---
 
@@ -14,7 +16,7 @@
 
 1. **登录太麻烦**：目前每个子域各自登录。要做"一次登录、全子域通、未登录
    自动跳统一登录页、登录后跳回来"。
-2. **登录/响应太慢**：实测 muzhi 登录接口 2-18s（首次 18.5s 冷启动）。
+2. **登录/响应太慢**：实测 Blog 登录接口 2-18s（首次 18.5s 冷启动）。
    **根因不是 MongoDB Atlas 慢**（Atlas ping 1.5s 正常），而是：
    - **Vercel serverless 冷启动**（首次 18.5s 是典型冷启动）
    - **网络链路**：国内用户 → Vercel 美东边缘 → Atlas（可能在国外），叠加高
@@ -39,7 +41,7 @@
                           │ 共享
         ┌─────────────────┼─────────────────┐
         ▼                 ▼                 ▼
-  muzhi.zmzai.cloud   m.zmzai.cloud    z/a/i.zmzai.cloud
+  blog.zmzai.cloud   m.zmzai.cloud    z/a/i.zmzai.cloud
   （读同一 cookie      （中转驿）        （各子域）
    + 同一 Session 表）
 
@@ -59,7 +61,7 @@ Session/User 表 + **同一个** AUTH_SECRET。SSO 中心只是把"登录页 + s
 
 ## 2. 为什么父域 cookie 而不是 JWT
 
-你已有父域 cookie 基础（muzhi 已设 `SESSION_COOKIE_DOMAIN=.zmzai.cloud`）。
+你已有父域 cookie 基础（Blog 已设 `SESSION_COOKIE_DOMAIN=.zmzai.cloud`）。
 继续用它：
 
 - ✅ 各子域**不用改鉴权代码**（中转驿的 `getCurrentUser` 已经读 cookie 查
@@ -82,12 +84,12 @@ JWT redirect 适合跨完全不同的域（a.com ↔ b.com），你不需要，�
 | `GET /api/me` | 返回当前登录用户（供各子域/前端查） |
 | `GET /` | 已登录→显示用户 + 各子域入口；未登录→跳 /login |
 
-**复用 muzhi 的**：User/Session 镜像模型（读同库）、`hashToken`（同
+**复用 Blog 的**：User/Session 镜像模型（读同库）、`hashToken`（同
 AUTH_SECRET）、`getCurrentUser` 逻辑、bcrypt 密码校验、zmzai 品牌组件。
 
 **用户数据不动**：User/Session 表还在原 MongoDB Atlas（`muzhi_production`
-库），auth 应用读同一个库。注册/改密码仍由 muzhi 负责（v1 auth 只做登录，
-注册跳 muzhi/register）。
+库），auth 应用读同一个库。注册/改密码仍由 Blog 负责（v1 auth 只做登录，
+注册跳 Blog/register）。
 
 ## 4. 各子域接 SSO redirect
 
@@ -100,8 +102,8 @@ AUTH_SECRET）、`getCurrentUser` 逻辑、bcrypt 密码校验、zmzai 品牌组
 要改的子域：
 - **中转驿**（zmzai-relay）：`getCurrentUser` 返回 null 时，页面 redirect 到
   auth `/login?next=...`；API 仍返回 401（API 不 redirect，由调用方处理）。
-- **muzhi**：muzhi 自己的登录页可以保留（它就是业务站），但也把"登录"链接
-  统一指向 auth，或 muzhi 直接用 auth 登录页（v1  muzhi 登录页保留，auth
+- **Blog**：Blog 自己的登录页可以保留（它就是业务站），但也把"登录"链接
+  统一指向 auth，或 Blog 直接用 auth 登录页（v1  Blog 登录页保留，auth
   作为统一入口给其它子域用）。
 - **z/a/i 骨架**：后续接入时同样 redirect 到 auth。
 
@@ -115,13 +117,13 @@ AUTH_SECRET）、`getCurrentUser` 逻辑、bcrypt 密码校验、zmzai 品牌组
 |---|---|---|---|
 | auth（SSO） | 新建 | 香港服务器 | auth.zmzai.cloud |
 | 中转驿 relay | Vercel | 香港服务器 | m.zmzai.cloud |
-| muzhi | Vercel | 香港服务器（**可选，见下**） | muzhi.zmzai.cloud |
+| Blog | Vercel | 香港服务器（**可选，见下**） | blog.zmzai.cloud |
 | hub | Vercel | 留 Vercel（纯静态，无需迁） | zmzai.cloud |
 | z/a/i 骨架 | Vercel | 暂留 Vercel | z/a/i.zmzai.cloud |
 
-**muzhi 是否迁**：muzhi 是最复杂的（视频/OSS/支付/邮件），迁移成本高。
+**Blog 是否迁**：Blog 是最复杂的（视频/OSS/支付/邮件），迁移成本高。
 建议**先迁 auth + 中转驿**（它们最受益：auth 登录慢、中转驿接便宜中转站
-要低延迟），muzhi 留 Vercel 先跑，后续再定。hub 纯静态留 Vercel 即可。
+要低延迟），Blog 留 Vercel 先跑，后续再定。hub 纯静态留 Vercel 即可。
 
 ### 5.2 香港服务器部署形态
 
@@ -132,11 +134,11 @@ AUTH_SECRET）、`getCurrentUser` 逻辑、bcrypt 密码校验、zmzai 品牌组
 ├─ Caddy :443
 │   ├─ auth.zmzai.cloud → 127.0.0.1:3001 (auth)
 │   ├─ m.zmzai.cloud    → 127.0.0.1:3002 (relay)
-│   └─ muzhi.zmzai.cloud → 127.0.0.1:3003 (muzhi，若迁)
+│   └─ blog.zmzai.cloud → 127.0.0.1:3003 (Blog，若迁)
 ├─ PM2
 │   ├─ auth   (next start -p 3001)
 │   ├─ relay  (next start -p 3002)
-│   └─ muzhi  (next start -p 3003，若迁)
+│   └─ blog  (next start -p 3003，若迁)
 └─ MongoDB：仍用 Atlas（不动，选香港/新加坡区域更近）
 ```
 
@@ -148,7 +150,7 @@ AUTH_SECRET）、`getCurrentUser` 逻辑、bcrypt 密码校验、zmzai 品牌组
 
 - `auth.zmzai.cloud` A 记录 → 香港服务器 IP（新增）
 - `m.zmzai.cloud` 从 Vercel（cname.vercel-dns.com）改 A 记录 → 香港服务器 IP
-- `muzhi.zmzai.cloud` 若迁，同样改 A 记录
+- `blog.zmzai.cloud` 若迁，同样改 A 记录
 
 切换前先在服务器把应用跑通（用临时端口/ hosts 测试），再切 DNS，减少停机。
 
@@ -158,26 +160,26 @@ AUTH_SECRET）、`getCurrentUser` 逻辑、bcrypt 密码校验、zmzai 品牌组
 - AUTH_SECRET 所有应用一致（session token hash 用），单独保管；
 - cookie `httpOnly + secure + sameSite=lax + domain=.zmzai.cloud`；
 - 香港服务器：SSH 非标端口 + key 登录 + fail2ban + 防火墙只开 80/443；
-- 登录接口限流（防爆破，复用 muzhi 的 rate-limit 模式）；
-- bcrypt 密码哈希成本因子保持 muzhi 现状。
+- 登录接口限流（防爆破，复用 Blog 的 rate-limit 模式）；
+- bcrypt 密码哈希成本因子保持 Blog 现状。
 
 ## 7. 里程碑
 
 | 阶段 | 交付 |
 |---|---|
-| M1 auth 骨架 | zmzai-auth 应用：登录页 + /api/login + /api/logout + /api/me，复用 muzhi User/Session/bcrypt |
+| M1 auth 骨架 | zmzai-auth 应用：登录页 + /api/login + /api/logout + /api/me，复用 Blog User/Session/bcrypt |
 | M2 SSO 打通 | auth 种父域 cookie + redirect next（白名单校验），本地跑通 |
-| M3 子域接入 | 中转驿未登录 redirect 到 auth；muzhi 登录入口指向 auth |
+| M3 子域接入 | 中转驿未登录 redirect 到 auth；Blog 登录入口指向 auth |
 | M4 香港部署 | 服务器装 Node+PM2+Caddy，部署 auth + relay，绑 auth/m 子域 |
 | M5 切 DNS | auth/m 子域切到香港，验证 SSO 全流程 + 速度 |
-| M6 muzhi 迁移 | （可选/后续）muzhi 迁香港，全栈统一 |
+| M6 Blog 迁移 | （可选/后续）Blog 迁香港，全栈统一 |
 
 ## 8. 现状与下一步
 
 已完成的基础：
-- 父域 cookie：muzhi 已设 `SESSION_COOKIE_DOMAIN=.zmzai.cloud`
-- 中转驿鉴权：已能读 muzhi Session/User（同库同 secret）
+- 父域 cookie：Blog 已设 `SESSION_COOKIE_DOMAIN=.zmzai.cloud`
+- 中转驿鉴权：已能读 Blog Session/User（同库同 secret）
 - 中转驿 API key 分配：Bearer key 模式已上线
 
-下一步：M1 建 auth 应用骨架。复用 muzhi 的 User/Session 镜像模型 +
+下一步：M1 建 auth 应用骨架。复用 Blog 的 User/Session 镜像模型 +
 bcrypt 校验 + zmzai 品牌登录页。
