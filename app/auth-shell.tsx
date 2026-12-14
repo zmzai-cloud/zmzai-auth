@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
-import { BrandLockup } from "@zmzai/theme";
+import { Sky, Topbar } from "./sky";
 
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <main className="auth-shell">
-      <section className="auth-form">
-        <BrandLockup className="self-center mb-7" logoSize={32} markSize={22} />
-        {children}
-      </section>
-    </main>
+    <div className="auth-screen">
+      <Topbar />
+      <main className="auth-shell">
+        <Sky />
+        <section className="auth-form">{children}</section>
+      </main>
+    </div>
   );
 }

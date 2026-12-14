@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Navbar } from "@zmzai/theme";
-import { allProducts, statusLabel, type ProductStatus } from "@/lib/products";
+import { Arrow, Sky, Topbar } from "./sky";
+import { allProducts } from "@/lib/products";
 import { getCurrentUser } from "@/providers/auth/session";
 import { safeNext } from "@/providers/auth/redirect";
 
@@ -21,7 +21,9 @@ export default async function HomePage({
   if (!user) {
     // 未登录 → 登录页；带上 next 让登录后能跳回来源子站
     const target = safeNext(next);
-    redirect(target === "/" ? "/login" : `/login?next=${encodeURIComponent(target)}`);
+    redirect(
+      target === "/" ? "/login" : `/login?next=${encodeURIComponent(target)}`,
+    );
   }
 
   // 已登录 + 从子站带 next 过来 → 直达来源站，不停在通用落地页
@@ -31,93 +33,86 @@ export default async function HomePage({
 
   return (
     <div className="account-home">
-      <Navbar
-        sublabel="auth"
-        brandHref="/"
-        badge={
-          <span className="hidden rounded-full border border-line px-2.5 py-0.5 font-mono text-[11px] text-ink-3 sm:inline-block">
-            auth.zmzai.cloud
+      <Topbar>
+        <LogoutButton />
+      </Topbar>
+      <main>
+        <section className="profile">
+          <Sky />
+          <span className="avatar" aria-hidden="true">
+            {Array.from(user.name || user.email)[0]?.toUpperCase()}
           </span>
-        }
-        actions={<LogoutButton />}
-      />
-
-      <main className="page-shell flex flex-col pb-20 pt-14 sm:pt-20">
-        {/* 问候 — 左对齐 Editorial，不放巨型字母标（BRAND.md §7.5） */}
-        <section className="flex flex-col gap-4">
-          <p className="eyebrow">已登录 · signed in</p>
-          <h1 className="headline text-4xl sm:text-5xl">你好，{user.name}</h1>
-          <p className="font-mono text-xs text-ink-3">
-            {user.email} · {user.role}
-          </p>
-          <p className="max-w-xl pt-2 text-base leading-8 text-ink-2">
-            已登录 ZMZAI 账号，选择要打开的产品。
-          </p>
-        </section>
-
-        {/* 我的应用 — 编号清单，不用四张图标方块卡（BRAND.md §7.6） */}
-        <section className="mt-16 flex flex-col gap-4 sm:mt-20">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="headline text-2xl">我的应用</h2>
-            <span className="eyebrow">进入一个产品，开始工作</span>
+          <div className="details">
+            <h1>你好，{user.name || user.email}</h1>
+            <div className="address">
+              <span>{user.email}</span>
+              {user.emailVerified && (
+                <span className="verified">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 20 20"
+                    aria-hidden="true"
+                  >
+                    <circle cx="10" cy="10" r="9" fill="currentColor" />
+                    <path
+                      d="m6 10 3 3 5-6"
+                      fill="none"
+                      stroke="white"
+                      strokeWidth="2"
+                    />
+                  </svg>
+                  邮箱已验证
+                </span>
+              )}
+            </div>
           </div>
-
-          <ol className="flex flex-col divide-y divide-line border-y-2 border-rule">
-            {allProducts.map((p, i) => (
+        </section>
+        <section className="apps">
+          <h2>我的应用</h2>
+          <ul>
+            {allProducts.map((p) => (
               <li key={p.id}>
-                <Link
-                  href={p.href}
-                  className="group grid gap-x-6 gap-y-1 py-6 sm:grid-cols-[2rem_9rem_1fr_auto] sm:items-baseline"
-                >
-                  <span className="font-mono text-xs text-ink-3">
-                    {String(i + 1).padStart(2, "0")}
+                <Link href={p.href} className="product">
+                  <span className={"symbol " + p.id}>
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="25"
+                      height="25"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      fill="none"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d={icons[p.id]} />
+                    </svg>
                   </span>
-                  <span className="headline text-xl transition-colors group-hover:text-accent">
-                    {p.name}
-                  </span>
-                  <span className="text-sm leading-7 text-ink-2">
-                    <span className="text-ink-3">{p.hanzi}</span> · {p.tagline}
-                  </span>
-                  <span className="flex items-baseline gap-4 font-mono text-[11px] tracking-[0.14em]">
-                    <StatusTag status={p.status} />
-                    <span className="text-ink-3 transition-colors group-hover:text-ink">
-                      进入 →
-                    </span>
-                  </span>
+                  <strong>{p.name}</strong>
+                  <Arrow />
+                  <p>{p.tagline}</p>
+                  {p.status !== "live" && (
+                    <small>
+                      {p.status === "building" ? "建设中" : "规划中"}
+                    </small>
+                  )}
                 </Link>
               </li>
             ))}
-          </ol>
+          </ul>
         </section>
-
-        <footer className="mt-16 flex flex-wrap items-center gap-4 border-t border-line pt-8">
-          <LogoutButton />
-          <span className="font-mono text-xs text-ink-3">
-            身份由 auth.zmzai.cloud 签发，退出对所有子域同时生效。
-          </span>
-        </footer>
       </main>
     </div>
   );
 }
 
-/**
- * 状态标签 — 语义色只表达状态，不做装饰。
- * live 用语义绿（运行中）；building / planned 留在墨骨灰阶里，
- * 不借用告警色，免得"在建"被读成"告警"（BRAND.md §7.3）。
- */
-function StatusTag({ status }: { status: ProductStatus }) {
-  if (status === "live") {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-live">
-        <span className="size-1.5 rounded-full bg-live" />
-        {statusLabel(status)}
-      </span>
-    );
-  }
-  return (
-    <span className={status === "building" ? "text-ink-2" : "text-ink-3"}>
-      {statusLabel(status)}
-    </span>
-  );
-}
+const icons: Record<string, string> = {
+  hub: "M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z",
+  workos: "m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5",
+  code: "m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16",
+  relay: "M2 8h16l-4-4m8 12H6l4 4",
+  sandbox: "m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5",
+  memory:
+    "M5 5h14a2 2 0 0 1 2 2v13H6a3 3 0 0 1-3-3V7a2 2 0 0 1 2-2ZM3 17a3 3 0 0 1 3-3h15M8 5v9m4-5h5",
+};

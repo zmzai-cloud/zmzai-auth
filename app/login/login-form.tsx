@@ -55,6 +55,7 @@ export function LoginForm({ next, error: paramError }: { next: string; error?: s
         <h1 className="font-serif text-[1.75rem] font-bold leading-tight tracking-tight text-ink">
           {next.startsWith("/desktop?") ? "登录 ZMZAI Code" : "登录账号"}
         </h1>
+        <p className="subtitle">{next.startsWith("/desktop?") ? "登录后，请确认是否授权这台电脑。" : "使用 ZMZAI 账号访问你的应用"}</p>
       </header>
 
       <form onSubmit={onSubmit} className="mt-9 flex flex-col gap-5">
