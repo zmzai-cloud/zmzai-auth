@@ -37,8 +37,9 @@ export function LoginForm({ next, error: paramError }: { next: string; error?: s
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password, next }),
-    });
+    }).catch(() => null);
     setBusy(false);
+    if (!res) { setError("暂时无法连接，请检查网络后重试。"); return; }
     const j = await res.json().catch(() => ({}));
     if (!res.ok) {
       setError(j.error ?? "登录失败");
@@ -51,15 +52,9 @@ export function LoginForm({ next, error: paramError }: { next: string; error?: s
   return (
     <>
       <header className="flex flex-col gap-2">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-3">
-          Sign in
-        </p>
         <h1 className="font-serif text-[1.75rem] font-bold leading-tight tracking-tight text-ink">
-          登录
+          {next.startsWith("/desktop?") ? "登录 ZMZAI Code" : "登录账号"}
         </h1>
-        <p className="text-sm leading-6 text-ink-2">
-          一次登录，通行 zmzai.cloud 全部产品。
-        </p>
       </header>
 
       <form onSubmit={onSubmit} className="mt-9 flex flex-col gap-5">
@@ -85,7 +80,7 @@ export function LoginForm({ next, error: paramError }: { next: string; error?: s
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
+            placeholder="输入密码"
           />
         </label>
 

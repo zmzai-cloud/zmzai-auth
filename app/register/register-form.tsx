@@ -20,8 +20,9 @@ export function RegisterForm({ next }: { next: string }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, email, password }),
-    });
+    }).catch(() => null);
     setBusy(false);
+    if (!res) { setError("暂时无法连接，请检查网络后重试。"); return; }
     const j = await res.json().catch(() => ({}));
     if (!res.ok) {
       setError(j.error ?? "注册失败");
@@ -34,9 +35,6 @@ export function RegisterForm({ next }: { next: string }) {
     return (
       <>
         <header className="flex flex-col gap-2">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-3">
-            Check your inbox
-          </p>
           <h1 className="font-serif text-[1.75rem] font-bold leading-tight tracking-tight text-ink">
             验证邮件已发送
           </h1>
@@ -67,14 +65,11 @@ export function RegisterForm({ next }: { next: string }) {
   return (
     <>
       <header className="flex flex-col gap-2">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-3">
-          Create account
-        </p>
         <h1 className="font-serif text-[1.75rem] font-bold leading-tight tracking-tight text-ink">
           创建账号
         </h1>
         <p className="text-sm leading-6 text-ink-2">
-          注册一次，zmzai.cloud 全站通用。
+          创建可用于全部 ZMZAI 产品的账号。
         </p>
       </header>
 

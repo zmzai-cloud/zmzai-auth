@@ -46,9 +46,6 @@ export default function VerifyEmailPage({
   return (
     <AuthShell>
       <header className="flex flex-col gap-2">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-3">
-          Email verification
-        </p>
         <h1 className="font-serif text-[1.75rem] font-bold leading-tight tracking-tight text-ink">
           {copy.title}
         </h1>

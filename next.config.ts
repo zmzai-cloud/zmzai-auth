@@ -1,5 +1,17 @@
 import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
+  async headers() {
+    return [
+      {
+        source: "/desktop",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
+    ];
+  },
   reactStrictMode: true,
   // 私有 TS 包，需显式转译
   transpilePackages: ["@zmzai/db", "@zmzai/theme"],

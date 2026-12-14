@@ -83,3 +83,122 @@
     scroll-behavior: auto !important;
   }
 }
+
+
+:root {
+  --color-accent: #294fc0;
+  --color-accent-ink: white;
+  --graphite: #15213a;
+  --font-mono: "SFMono-Regular", Consolas, monospace;
+}
+.auth-shell {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 38px 24px;
+  background: white;
+  color: var(--graphite);
+}
+.auth-form {
+  width: min(100%, 352px);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.auth-form header { text-align: center; }
+.auth-form h1 {
+  font: 600 23px/1.4 var(--font-sans);
+  letter-spacing: -.025em;
+}
+.auth-form > p { font-size: 14px; }
+.auth-form > a { font-size: 14px; }
+.auth-form form {
+  margin-top: 28px;
+  gap: 17px;
+}
+.auth-form input {
+  background: white;
+  color: var(--graphite);
+  border-radius: 10px;
+  border: 1px solid #d5dbe6;
+  padding-inline: 14px;
+  height: 44px;
+  font-size: 15px;
+}
+.auth-form input:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px #294fc019;
+  outline: none;
+}
+.auth-form button[type="submit"],
+.auth-form > button,
+.auth-action {
+  background: var(--color-accent);
+  color: white;
+  border: 0;
+  border-radius: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.auth-form button:hover,
+.auth-action:hover {
+  background: #213fa2;
+}
+.auth-form button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.auth-form > a[href*="github"] {
+  border-radius: 10px;
+  background: white;
+  border: 1px solid #d5dbe6;
+}
+.auth-form > a[href*="github"]:hover {
+  background: #f5f7fc;
+  border-color: var(--color-accent);
+}
+.auth-form p a {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+.auth-form > p:last-child {
+  text-align: center;
+}
+.account-home {
+  background: #f6f8fc;
+  min-height: 100dvh;
+  color: var(--graphite);
+}
+.account-home .headline {
+  font-family: var(--font-sans);
+  letter-spacing: -0.03em;
+}
+.account-home main {
+  padding-top: 50px;
+}
+.account-home main > section:first-child {
+  padding: 34px;
+  border-radius: 18px;
+  background: #1b2c52;
+  color: white;
+  overflow-wrap: anywhere;
+}
+.account-home main > section:first-child p {
+  color: #dce6ff;
+}
+.account-home main > section + section {
+  margin-top: 38px;
+}
+.account-home ol {
+  border: 1px solid #dce1ec;
+  border-radius: 16px;
+  overflow: hidden;
+  background: white;
+}
+.account-home li > a {
+  padding: 20px;
+}
+.account-home li > a:hover {
+  background: #eef3ff;
+}

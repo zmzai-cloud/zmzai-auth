@@ -30,7 +30,7 @@ export default async function HomePage({
   }
 
   return (
-    <>
+    <div className="account-home">
       <Navbar
         sublabel="auth"
         brandHref="/"
@@ -51,15 +51,14 @@ export default async function HomePage({
             {user.email} · {user.role}
           </p>
           <p className="max-w-xl pt-2 text-base leading-8 text-ink-2">
-            一次登录，zmzai.cloud 全站通用。下面这些产品都认这个身份——
-            点进去不用再登录第二次。
+            已登录 ZMZAI 账号，选择要打开的产品。
           </p>
         </section>
 
-        {/* 现在可用 — 编号清单，不用四张图标方块卡（BRAND.md §7.6） */}
+        {/* 我的应用 — 编号清单，不用四张图标方块卡（BRAND.md §7.6） */}
         <section className="mt-16 flex flex-col gap-4 sm:mt-20">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="headline text-2xl">现在可用</h2>
+            <h2 className="headline text-2xl">我的应用</h2>
             <span className="eyebrow">进入一个产品，开始工作</span>
           </div>
 
@@ -98,7 +97,7 @@ export default async function HomePage({
           </span>
         </footer>
       </main>
-    </>
+    </div>
   );
 }
 
