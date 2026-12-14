@@ -36,7 +36,7 @@ export const allProducts: ProductLine[] = [
     hanzi: "编程",
     tagline: "在本地项目中修改代码、运行测试",
     status: "live",
-    href: "https://lectern.zmzai.cloud",
+    href: "https://code.zmzai.cloud",
   },
   {
     id: "relay",
