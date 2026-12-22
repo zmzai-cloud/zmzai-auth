@@ -31,6 +31,10 @@
 | `providers/auth/redirect.ts` | 登录后跳转边界 |
 | `config/env.ts` | 服务端环境变量校验 |
 
+## ZMZAI Code 产物分享
+
+ZMZAI Code 产物分享使用 `/api/code/artifacts`。桌面端使用自己的 ZMZAI 会话上传单文件快照，接收页位于 `https://code.zmzai.cloud/liveshare/` 并使用浏览器登录态读取。文件保存在共享 MongoDB 的独立集合中，访问有效期为 7 天。
+
 ## 本地运行
 
 ```bash
