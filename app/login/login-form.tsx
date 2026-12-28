@@ -3,28 +3,49 @@
 import { useEffect, useState } from "react";
 
 import { Button, Input } from "@zmzai/theme";
+import type { Locale } from "@/lib/i18n";
 
-export function LoginForm({ next, error: paramError }: { next: string; error?: string }) {
+export function LoginForm({
+  next,
+  error: paramError,
+  locale = "zh",
+}: {
+  next: string;
+  error?: string;
+  locale?: Locale;
+}) {
+  const en = locale === "en";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // OAuth 回调失败时把 ?error= 映射成中文提示
+  // OAuth 回调失败时把 ?error= 映射成对应语言提示
   useEffect(() => {
     if (!paramError) return;
-    const map: Record<string, string> = {
-      github_invalid_request: "GitHub 登录请求无效",
-      github_invalid_state: "GitHub 登录状态已过期，请重试",
-      github_state_mismatch: "GitHub 登录状态校验失败，请重试",
-      github_exchange_failed: "GitHub 授权失败，请重试",
-      github_no_verified_email: "你的 GitHub 账号没有已验证的主邮箱，无法登录",
-      github_resolve_failed: "GitHub 账号解析失败，请重试",
-      github_rate_limited: "GitHub 登录尝试过多，请稍后再试",
-      account_disabled: "账号已禁用",
-    };
-    setError(map[paramError] ?? "登录失败");
-  }, [paramError]);
+    const map: Record<string, string> = en
+      ? {
+          github_invalid_request: "Invalid GitHub sign-in request.",
+          github_invalid_state: "GitHub sign-in session expired. Please try again.",
+          github_state_mismatch: "GitHub sign-in verification failed. Please try again.",
+          github_exchange_failed: "GitHub authorization failed. Please try again.",
+          github_no_verified_email: "Your GitHub account has no verified primary email.",
+          github_resolve_failed: "Could not resolve your GitHub account. Please try again.",
+          github_rate_limited: "Too many GitHub sign-in attempts. Please try again later.",
+          account_disabled: "This account has been disabled.",
+        }
+      : {
+          github_invalid_request: "GitHub 登录请求无效",
+          github_invalid_state: "GitHub 登录状态已过期，请重试",
+          github_state_mismatch: "GitHub 登录状态校验失败，请重试",
+          github_exchange_failed: "GitHub 授权失败，请重试",
+          github_no_verified_email: "你的 GitHub 账号没有已验证的主邮箱，无法登录",
+          github_resolve_failed: "GitHub 账号解析失败，请重试",
+          github_rate_limited: "GitHub 登录尝试过多，请稍后再试",
+          account_disabled: "账号已禁用",
+        };
+    setError(map[paramError] ?? (en ? "Sign in failed." : "登录失败"));
+  }, [paramError, en]);
 
   const githubHref = `/api/auth/github?next=${encodeURIComponent(next)}`;
   const registerHref = `/register${next && next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`;
@@ -39,10 +60,13 @@ export function LoginForm({ next, error: paramError }: { next: string; error?: s
       body: JSON.stringify({ email, password, next }),
     }).catch(() => null);
     setBusy(false);
-    if (!res) { setError("暂时无法连接，请检查网络后重试。"); return; }
+    if (!res) {
+      setError(en ? "Cannot reach server. Please check your network and try again." : "暂时无法连接，请检查网络后重试。");
+      return;
+    }
     const j = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setError(j.error ?? "登录失败");
+      setError(j.error ?? (en ? "Sign in failed." : "登录失败"));
       return;
     }
     // 跳回来源子域
@@ -53,14 +77,20 @@ export function LoginForm({ next, error: paramError }: { next: string; error?: s
     <>
       <header className="flex flex-col gap-2">
         <h1 className="font-serif text-[1.75rem] font-bold leading-tight tracking-tight text-ink">
-          {next.startsWith("/desktop?") ? "登录 ZMZAI Code" : "登录账号"}
+          {next.startsWith("/desktop?")
+            ? en ? "Sign in to ZMZAI Code" : "登录 ZMZAI Code"
+            : en ? "Sign in" : "登录账号"}
         </h1>
-        <p className="subtitle">{next.startsWith("/desktop?") ? "登录后，请确认是否授权这台电脑。" : "使用 ZMZAI 账号访问你的应用"}</p>
+        <p className="subtitle">
+          {next.startsWith("/desktop?")
+            ? en ? "After signing in, confirm authorization for this computer." : "登录后，请确认是否授权这台电脑。"
+            : en ? "Use your ZMZAI account to access your apps" : "使用 ZMZAI 账号访问你的应用"}
+        </p>
       </header>
 
       <form onSubmit={onSubmit} className="mt-9 flex flex-col gap-5">
         <label className="flex flex-col gap-2">
-          <span className="text-[13px] font-medium text-ink">邮箱</span>
+          <span className="text-[13px] font-medium text-ink">{en ? "Email" : "邮箱"}</span>
           <Input
             type="email"
             size="lg"
@@ -73,7 +103,7 @@ export function LoginForm({ next, error: paramError }: { next: string; error?: s
         </label>
 
         <label className="flex flex-col gap-2">
-          <span className="text-[13px] font-medium text-ink">密码</span>
+          <span className="text-[13px] font-medium text-ink">{en ? "Password" : "密码"}</span>
           <Input
             type="password"
             size="lg"
@@ -81,7 +111,7 @@ export function LoginForm({ next, error: paramError }: { next: string; error?: s
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="输入密码"
+            placeholder={en ? "Enter your password" : "输入密码"}
           />
         </label>
 
@@ -99,13 +129,15 @@ export function LoginForm({ next, error: paramError }: { next: string; error?: s
           whileHover={{ scale: 1.01 }}
           whileTap={{ scale: 0.99 }}
         >
-          {busy ? "登录中…" : "登录"}
+          {busy ? (en ? "Signing in…" : "登录中…") : en ? "Sign in" : "登录"}
         </Button>
       </form>
 
       <div className="my-7 flex items-center gap-4">
         <span className="h-px flex-1 bg-line" />
-        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">或</span>
+        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">
+          {en ? "or" : "或"}
+        </span>
         <span className="h-px flex-1 bg-line" />
       </div>
 
@@ -114,13 +146,13 @@ export function LoginForm({ next, error: paramError }: { next: string; error?: s
         className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-sm border border-line text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
       >
         <GitHubMark />
-        使用 GitHub 登录
+        {en ? "Continue with GitHub" : "使用 GitHub 登录"}
       </a>
 
       <p className="mt-8 text-[13px] text-ink-2">
-        还没有账号？{" "}
+        {en ? "Don't have an account?" : "还没有账号？"}{" "}
         <a href={registerHref} className="font-medium text-ink underline underline-offset-4 transition-opacity hover:opacity-60">
-          注册
+          {en ? "Sign up" : "注册"}
         </a>
       </p>
     </>

@@ -1,7 +1,17 @@
 "use client";
 import { useState } from "react";
+import type { Locale } from "@/lib/i18n";
 
-export function Approve({ challenge, state }: { challenge: string; state: string }) {
+export function Approve({
+  challenge,
+  state,
+  locale = "zh",
+}: {
+  challenge: string;
+  state: string;
+  locale?: Locale;
+}) {
+  const en = locale === "en";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   return <>
@@ -24,7 +34,15 @@ export function Approve({ challenge, state }: { challenge: string; state: string
         setError(true);
         setBusy(false);
       }
-    }}>{busy ? "正在返回会话分享…" : "确认登录"}</button>
-    {error && <p className="text-danger" role="alert">授权未完成，请刷新重试。</p>}
+    }}>
+      {busy
+        ? en ? "Returning to Live Share…" : "正在返回会话分享…"
+        : en ? "Confirm sign-in" : "确认登录"}
+    </button>
+    {error && (
+      <p className="text-danger" role="alert">
+        {en ? "Authorization failed. Please refresh and try again." : "授权未完成，请刷新重试。"}
+      </p>
+    )}
   </>;
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Arrow, Sky, Topbar } from "./sky";
+import { getLocale } from "@/lib/i18n";
 import { allProducts } from "@/lib/products";
 import { getCurrentUser } from "@/providers/auth/session";
 import { safeNext } from "@/providers/auth/redirect";
@@ -31,10 +32,13 @@ export default async function HomePage({
     redirect(safeNext(next));
   }
 
+  const locale = await getLocale();
+  const en = locale === "en";
+
   return (
     <div className="account-home">
-      <Topbar>
-        <LogoutButton />
+      <Topbar locale={locale}>
+        <LogoutButton locale={locale} />
       </Topbar>
       <main>
         <section className="profile">
@@ -43,7 +47,7 @@ export default async function HomePage({
             {Array.from(user.name || user.email)[0]?.toUpperCase()}
           </span>
           <div className="details">
-            <h1>你好，{user.name || user.email}</h1>
+            <h1>{en ? `Hello, ${user.name || user.email}` : `你好，${user.name || user.email}`}</h1>
             <div className="address">
               <span>{user.email}</span>
               {user.emailVerified && (
@@ -62,14 +66,14 @@ export default async function HomePage({
                       strokeWidth="2"
                     />
                   </svg>
-                  邮箱已验证
+                  {en ? "Email verified" : "邮箱已验证"}
                 </span>
               )}
             </div>
           </div>
         </section>
         <section className="apps">
-          <h2>我的应用</h2>
+          <h2>{en ? "My Apps" : "我的应用"}</h2>
           <ul>
             {allProducts.map((p) => (
               <li key={p.id}>
@@ -91,10 +95,12 @@ export default async function HomePage({
                   </span>
                   <strong>{p.name}</strong>
                   <Arrow />
-                  <p>{p.tagline}</p>
+                  <p>{en ? p.taglineEn : p.tagline}</p>
                   {p.status !== "live" && (
                     <small>
-                      {p.status === "building" ? "建设中" : "规划中"}
+                      {p.status === "building"
+                        ? en ? "Building" : "建设中"
+                        : en ? "Planned" : "规划中"}
                     </small>
                   )}
                 </Link>

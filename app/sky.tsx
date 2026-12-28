@@ -1,18 +1,29 @@
 import { BrandLockup } from "@zmzai/theme";
 import type { ReactNode } from "react";
+import type { Locale } from "@/lib/i18n";
+import { LangToggle } from "./lang-toggle";
 
-export function Topbar({ children }: { children?: ReactNode }) {
+export function Topbar({
+  children,
+  locale = "zh",
+}: {
+  children?: ReactNode;
+  locale?: Locale;
+}) {
   return (
     <header className="topbar">
       <a className="identity" href="/">
         <BrandLockup logoSize={30} markSize={20} />
-        <span>账号中心</span>
+        <span>{locale === "en" ? "Account" : "账号中心"}</span>
       </a>
-      {children ?? (
-        <a className="portal" href="https://zmzai.cloud">
-          访问官网 <Arrow />
-        </a>
-      )}
+      <div className="flex items-center gap-3">
+        <LangToggle locale={locale} />
+        {children ?? (
+          <a className="portal" href="https://zmzai.cloud">
+            {locale === "en" ? "Website" : "访问官网"} <Arrow />
+          </a>
+        )}
+      </div>
     </header>
   );
 }

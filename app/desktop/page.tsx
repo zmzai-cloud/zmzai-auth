@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { getLocale } from "@/lib/i18n";
 import { getCurrentUser } from "@/providers/auth/session";
 import { AuthShell } from "../auth-shell";
 import { Approve } from "./approve";
@@ -26,16 +27,27 @@ export default async function Desktop({
       "/login?next=" +
         encodeURIComponent("/desktop?port=" + port + "&challenge=" + challenge),
     );
+  const locale = await getLocale();
+  const en = locale === "en";
   return (
-    <AuthShell>
+    <AuthShell locale={locale}>
       <header>
-        <h1>登录 ZMZAI Code</h1>
+        <h1>{en ? "Sign in to ZMZAI Code" : "登录 ZMZAI Code"}</h1>
       </header>
       <p className="my-6 break-words">
-        以 <strong>{user.email}</strong> 登录这台电脑上的 ZMZAI
-        Code。仅在你刚刚从客户端发起登录时继续。
+        {en ? (
+          <>
+            Sign in to ZMZAI Code on this computer as <strong>{user.email}</strong>.
+            Continue only if you just initiated sign-in from the desktop app.
+          </>
+        ) : (
+          <>
+            以 <strong>{user.email}</strong> 登录这台电脑上的 ZMZAI
+            Code。仅在你刚刚从客户端发起登录时继续。
+          </>
+        )}
       </p>
-      <Approve port={port} challenge={challenge} />
+      <Approve port={port} challenge={challenge} locale={locale} />
     </AuthShell>
   );
 }

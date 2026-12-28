@@ -1,12 +1,17 @@
 "use client";
 import { useState } from "react";
+import type { Locale } from "@/lib/i18n";
+
 export function Approve({
   port,
   challenge,
+  locale = "zh",
 }: {
   port: string;
   challenge: string;
+  locale?: Locale;
 }) {
+  const en = locale === "en";
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(false);
   return (
@@ -37,15 +42,17 @@ export function Approve({
           }
         }}
       >
-        {busy ? "正在返回工作台…" : "确认登录 ZMZAI Code"}
+        {busy
+          ? en ? "Returning to app…" : "正在返回工作台…"
+          : en ? "Confirm sign-in to ZMZAI Code" : "确认登录 ZMZAI Code"}
       </button>
       {error && (
         <p className="text-danger" role="alert">
-          授权未完成，请刷新重试。
+          {en ? "Authorization failed. Please refresh and try again." : "授权未完成，请刷新重试。"}
         </p>
       )}
       <a className="mt-5 text-center" href="/">
-        取消
+        {en ? "Cancel" : "取消"}
       </a>
     </>
   );

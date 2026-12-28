@@ -1,6 +1,9 @@
 "use client";
 import { useId, useRef, useState } from "react";
-export function LogoutButton() {
+import type { Locale } from "@/lib/i18n";
+
+export function LogoutButton({ locale = "zh" }: { locale?: Locale }) {
+  const en = locale === "en";
   const heading = useId();
   const modal = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false),
@@ -11,7 +14,7 @@ export function LogoutButton() {
         className="rounded-lg border border-line bg-white px-4 py-2 text-sm"
         onClick={() => modal.current?.showModal()}
       >
-        退出登录
+        {en ? "Sign out" : "退出登录"}
       </button>
       <dialog
         ref={modal}
@@ -19,19 +22,27 @@ export function LogoutButton() {
         aria-labelledby={heading}
       >
         <h2 id={heading} className="text-xl font-semibold">
-          退出 ZMZAI 账号？
+          {en ? "Sign out of ZMZAI?" : "退出 ZMZAI 账号？"}
         </h2>
         <p className="my-4 text-sm leading-6">
-          此浏览器中的 ZMZAI 产品将一起退出。已授权的桌面客户端不受影响。
+          {en
+            ? "All ZMZAI web apps in this browser will be signed out. Authorized desktop apps will not be affected."
+            : "此浏览器中的 ZMZAI 产品将一起退出。已授权的桌面客户端不受影响。"}
         </p>
-        {failed && <p role="alert">退出失败，请检查网络后重试。</p>}
+        {failed && (
+          <p role="alert">
+            {en
+              ? "Sign out failed. Please check your network and try again."
+              : "退出失败，请检查网络后重试。"}
+          </p>
+        )}
         <div className="flex justify-end gap-5">
           <button
             autoFocus
             disabled={busy}
             onClick={() => modal.current?.close()}
           >
-            取消
+            {en ? "Cancel" : "取消"}
           </button>
           <button
             className="rounded-lg bg-red-700 px-4 py-2 text-white"
@@ -48,7 +59,7 @@ export function LogoutButton() {
               }
             }}
           >
-            {busy ? "退出中…" : "确认退出"}
+            {busy ? (en ? "Signing out…" : "退出中…") : en ? "Sign out" : "确认退出"}
           </button>
         </div>
       </dialog>

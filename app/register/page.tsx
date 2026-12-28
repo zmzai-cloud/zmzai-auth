@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { getLocale } from "@/lib/i18n";
 import { getCurrentUser } from "@/providers/auth/session";
 import { safeNext } from "@/providers/auth/redirect";
 
@@ -21,9 +22,11 @@ export default async function RegisterPage({
     redirect(next);
   }
 
+  const locale = await getLocale();
+
   return (
-    <AuthShell>
-      <RegisterForm next={next} />
+    <AuthShell locale={locale}>
+      <RegisterForm next={next} locale={locale} />
     </AuthShell>
   );
 }
