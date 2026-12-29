@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
 
+import { z } from "zod";
+
 import { getServerEnv } from "@/config/env";
 import { connectMongo } from "@/providers/database/mongodb/connection";
 import { AccountModel, UserModel, type UserDocument } from "@zmzai/db";
@@ -14,7 +16,8 @@ const GITHUB_API_EMAILS = "https://api.github.com/user/emails";
 const GITHUB_SCOPE = "read:user user:email";
 
 /** /api/auth/github 与 callback 之间用的 state cookie 名。 */
-export const GITHUB_STATE_COOKIE = "github_oauth_state";
+export const GITHUB_STATE_COOKIE =
+  process.env.NODE_ENV === "production" ? "__Host-github_oauth_state" : "github_oauth_state";
 const GITHUB_STATE_TTL_SECONDS = 5 * 60;
 
 /** GitHub /user 返回的关键字段。 */
@@ -118,7 +121,12 @@ export async function fetchGithubUser(accessToken: string): Promise<GithubUser> 
   if (!res.ok) {
     throw new Error(`github /user failed: ${res.status}`);
   }
-  return (await res.json()) as GithubUser;
+  return z.object({
+    id: z.number().int().positive().safe(),
+    login: z.string().trim().min(1),
+    name: z.string().nullable(),
+    avatar_url: z.string().nullable(),
+  }).parse(await res.json());
 }
 
 /** 拉用户邮箱列表，取 primary && verified 的那个。 */
@@ -136,77 +144,99 @@ export async function fetchPrimaryVerifiedEmail(
     throw new Error(`github /user/emails failed: ${res.status}`);
   }
   const emails = (await res.json()) as GithubEmail[];
-  const primary = emails.find((e) => e.primary && e.verified);
-  return primary?.email ?? null;
+  const primary = emails.find((e) => e.primary === true && e.verified === true);
+  const parsed = z.string().trim().email().max(254).safeParse(primary?.email);
+  return parsed.success ? parsed.data.toLowerCase() : null;
 }
 
-/**
- * 解析或创建本地用户：
- * 1. Account 已绑定 github → 复用其 user
- * 2. 否则邮箱命中已有用户 → 建账号绑定该 user（OAuth 邮箱已 verified，安全）
- * 3. 都没命中 → 新建 user（emailVerified=true，passwordHash 用不可用占位禁用密码登录）+ 建账号
- */
-export async function resolveOrCreateUser(
+export interface GithubIdentity {
+  providerAccountId: string;
+  username: string;
+  email: string;
+  avatarUrl: string | null;
+}
+
+type GithubResolution =
+  | { kind: "login"; user: UserDocument }
+  | { kind: "confirm"; userId: string; identity: GithubIdentity }
+  | {
+      kind: "error";
+      error:
+        | "github_no_verified_email"
+        | "github_link_conflict"
+        | "github_email_unverified"
+        | "account_disabled"
+        | "github_exchange_failed";
+    };
+
+export function isDuplicateKey(error: unknown) {
+  return typeof error === "object" && error !== null && "code" in error && error.code === 11000;
+}
+
+/** 只有稳定的 GitHub ID 能直接识别已有账号。邮箱相同只允许发起确认。 */
+export async function resolveGithubLogin(
   githubUser: GithubUser,
-  githubEmail: string | null,
-): Promise<UserDocument> {
-  await connectMongo();
-
+  accessToken: string,
+): Promise<GithubResolution> {
+  const db = await connectMongo();
   const providerAccountId = String(githubUser.id);
-
-  // 1. 已绑定
-  const existingAccount = await AccountModel.findOne({
-    provider: "github",
-    providerAccountId,
-  });
-  if (existingAccount) {
-    const user = await UserModel.findById(existingAccount.userId);
-    if (!user) {
-      throw new Error("account 指向的 user 不存在");
-    }
-    return user;
+  const existing = await AccountModel.findOne({ provider: "github", providerAccountId });
+  if (existing) {
+    const user = await UserModel.findById(existing.userId);
+    if (!user) return { kind: "error", error: "github_link_conflict" };
+    return { kind: "login", user };
   }
 
-  // 2. 邮箱命中已有用户 → 绑定
-  if (githubEmail) {
-    const matched = await UserModel.findOne({ email: githubEmail });
-    if (matched) {
-      await AccountModel.create({
-        userId: matched._id,
-        provider: "github",
-        providerAccountId,
-        username: githubUser.login,
-        email: githubEmail,
-        avatarUrl: githubUser.avatar_url,
-      });
-      return matched;
-    }
+  let email;
+  try {
+    email = await fetchPrimaryVerifiedEmail(accessToken);
+  } catch {
+    return { kind: "error", error: "github_exchange_failed" };
   }
+  if (!email) return { kind: "error", error: "github_no_verified_email" };
 
-  // 3. 新建用户
-  if (!githubEmail) {
-    // GitHub 用户未公开邮箱且未配 primary verified 邮箱——拒绝，避免无邮箱账号
-    throw new Error("GITHUB_NO_VERIFIED_EMAIL");
-  }
-  const name =
-    githubUser.name?.trim() || githubUser.login || githubEmail.split("@")[0];
-  // "!" 前缀 + 随机串：bcrypt 永不匹配，密码登录路径被禁用
-  const unusablePasswordHash = `!oauth:${randomBytes(32).toString("hex")}`;
-  const created = await UserModel.create({
-    name,
-    email: githubEmail,
-    passwordHash: unusablePasswordHash,
-    role: "user",
-    status: "active",
-    emailVerified: true,
-  });
-  await AccountModel.create({
-    userId: created._id,
-    provider: "github",
+  const identity = {
     providerAccountId,
     username: githubUser.login,
-    email: githubEmail,
+    email,
     avatarUrl: githubUser.avatar_url,
-  });
-  return created;
+  };
+  const matched = await UserModel.findOne({ email }).select("+passwordHash");
+  if (matched) {
+    if (matched.status !== "active") return { kind: "error", error: "account_disabled" };
+    if (!matched.emailVerified) return { kind: "error", error: "github_email_unverified" };
+    if (
+      matched.passwordHash.startsWith("!") ||
+      (await AccountModel.exists({ provider: "github", userId: matched._id }))
+    ) {
+      return { kind: "error", error: "github_link_conflict" };
+    }
+    return { kind: "confirm", userId: String(matched._id), identity };
+  }
+
+  // 首次注册的两条记录同时提交。唯一键竞争失败时绝不按邮箱认领赢家。
+  try {
+    const user = await db.connection.transaction(async (session) => {
+      const [created] = await UserModel.create(
+        [{
+          name: (githubUser.name?.trim() || githubUser.login).slice(0, 80),
+          email,
+          passwordHash: `!oauth:${randomBytes(32).toString("hex")}`,
+          role: "user",
+          status: "active",
+          emailVerified: true,
+        }],
+        { session },
+      );
+      await AccountModel.create(
+        [{ userId: created._id, provider: "github", ...identity }],
+        { session },
+      );
+      return created;
+    });
+    return { kind: "login", user };
+  } catch (error) {
+    if (isDuplicateKey(error)) return { kind: "error", error: "github_link_conflict" };
+    throw error;
+  }
 }

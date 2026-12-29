@@ -3,6 +3,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/link-github",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+          // 同源表单 POST 需要 Origin，跨站跳转不发送来源。
+          { key: "Referrer-Policy", value: "same-origin" },
+        ],
+      },
+      {
         source: "/desktop",
         headers: [
           { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
